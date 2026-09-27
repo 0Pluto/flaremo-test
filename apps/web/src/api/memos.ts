@@ -1,5 +1,4 @@
 import type {
-  DailyActivityResponse,
   DailyReviewResponse,
   DeleteTagResponse,
   HourlyActivityResponse,
@@ -91,9 +90,19 @@ export async function deleteTag(tag: string) {
 
 // Stats always carry the space: the response's counts.spaces powers the
 // sidebar badges for all three entries from this single request.
-export async function getMemoStats(timeZone: string, space?: MemoSpace) {
+export async function getMemoStats(
+  timeZone: string,
+  space?: MemoSpace,
+  days?: number,
+) {
   const query = new URLSearchParams({ time_zone: timeZone });
-  if (space) query.set("space", space);
+  if (space && space !== "all") query.set("space", space);
+  // The heatmap's year view needs a full year of buckets. The endpoint used to
+  // hardcode an 84-day window, which left every cell outside it permanently
+  // zero; asking for the span the largest view actually renders is what makes
+  // the year grid meaningful. `counts` and `active_days` do not depend on the
+  // window, so a wider activity array costs the sidebar nothing.
+  if (days !== undefined) query.set("days", String(days));
   return apiRequest<MemoStatsResponse>(`/api/app/stats?${query.toString()}`);
 }
 
@@ -112,27 +121,6 @@ export async function getHourlyActivity(
   if (params.to) query.set("to", params.to);
   return apiRequest<HourlyActivityResponse>(
     `/api/app/stats/hourly?${query.toString()}`,
-    { signal },
-  );
-}
-
-/**
- * Returns per-day memo counts for an arbitrary local date range [from, to].
- * Backs the Year/Month heatmap views, which navigate beyond the fixed 84-day
- * window of /api/app/stats activity.
- */
-export async function getDailyActivity(
-  params: { from: string; to: string },
-  tz: number,
-  signal?: AbortSignal,
-) {
-  const query = new URLSearchParams({
-    from: params.from,
-    to: params.to,
-    tz: String(tz),
-  });
-  return apiRequest<DailyActivityResponse>(
-    `/api/app/stats/daily?${query.toString()}`,
     { signal },
   );
 }
