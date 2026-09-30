@@ -2,6 +2,7 @@ import { applyFlaremoMigrations, createDb, memos } from "@flaremo/db";
 import { eq } from "drizzle-orm";
 import { Miniflare } from "miniflare";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { recalibrateUserHourlyCounts } from "./memo-hourly-counts";
 import {
   createMemo,
   getMemoById,
@@ -9,7 +10,6 @@ import {
   listMemosForViewer,
   updateMemo,
 } from "./memos";
-import { recalibrateUserHourlyCounts } from "./memo-hourly-counts";
 import { listTagHierarchy } from "./tags";
 import type { TeamViewer } from "./team-permissions";
 import { createTeamMember, ensureTeamOwner } from "./test-support";
@@ -163,26 +163,26 @@ describe("listMemosForViewer space scoping", () => {
 });
 
 describe("space-scoped stats and tags", () => {
-  let ownPrivate: string;
-  let ownTeam: string;
-  let otherTeam: string;
+  let _ownPrivate: string;
+  let _ownTeam: string;
+  let _otherTeam: string;
 
   beforeEach(async () => {
-    ownPrivate = (
+    _ownPrivate = (
       await createMemo(db, member, {
         content: "personal #space-tags",
         visibility: "private",
         source: "web",
       })
     ).id;
-    ownTeam = (
+    _ownTeam = (
       await createMemo(db, member, {
         content: "own team #space-tags",
         visibility: "protected",
         source: "web",
       })
     ).id;
-    otherTeam = (
+    _otherTeam = (
       await createMemo(db, owner, {
         content: "owner team #space-tags",
         visibility: "protected",
